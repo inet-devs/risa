@@ -1,0 +1,12 @@
+edge_tts
+ollama
+pyautogui
+pygame-ce
+pyside6
+pyside6_addons
+pyside6_essentials
+Requests
+vosk
+SpeechRecognition
+gtts
+pyaudio
