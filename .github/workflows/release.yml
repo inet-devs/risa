@@ -50,7 +50,7 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y portaudio19-dev
+          sudo apt-get install -y portaudio19-dev zip
 
       - name: Install system dependencies (macOS)
         if: matrix.os == 'macos'
@@ -89,11 +89,23 @@ jobs:
 
           Write-Host "Build complete! Your executable is ready at .\dist\"
 
-      - name: Upload Build Artifacts
+      - name: Create ZIP archive (Unix)
+        if: matrix.os != 'windows'
+        run: |
+          cd dist
+          zip -r ../risa-${{ matrix.os }}-${{ matrix.arch }}.zip .
+          cd ..
+
+      - name: Create ZIP archive (Windows)
+        if: matrix.os == 'windows'
+        run: |
+          Compress-Archive -Path dist\* -DestinationPath risa-${{ matrix.os }}-${{ matrix.arch }}.zip
+
+      - name: Upload Build Artifacts (Zipped)
         uses: actions/upload-artifact@v4
         with:
           name: risa-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist/
+          path: risa-${{ matrix.os }}-${{ matrix.arch }}.zip
 
   release:
     needs: build
@@ -116,8 +128,6 @@ jobs:
 
       - name: Download all workflow artifacts
         uses: actions/download-artifact@v4
-        with:
-          path: artifacts
 
       - name: Create GitHub Release and Upload Assets
         uses: softprops/action-gh-release@v2
@@ -127,4 +137,4 @@ jobs:
           body: |
             Automated release for version ${{ steps.tag_version.outputs.new_tag }}.
           files: |
-            artifacts/**/*
+            risa-*/risa-*.zip
