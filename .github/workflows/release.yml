@@ -112,6 +112,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           default_bump: ${{ github.event.inputs.bump_type || 'patch' }}
+          with_v: true
 
       - name: Download all workflow artifacts
         uses: actions/download-artifact@v4
@@ -121,9 +122,9 @@ jobs:
       - name: Create GitHub Release and Upload Assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag_version.new_tag }}
-          name: Release ${{ steps.tag_version.new_tag }}
+          tag_name: ${{ steps.tag_version.outputs.new_tag }}
+          name: Release ${{ steps.tag_version.outputs.new_tag }}
           body: |
-            Automated release for version ${{ steps.tag_version.new_tag }}.
+            Automated release for version ${{ steps.tag_version.outputs.new_tag }}.
           files: |
             artifacts/risa-*/*
