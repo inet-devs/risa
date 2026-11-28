@@ -1,9 +1,17 @@
-name: Cross-Platform Build Risa
+name: Risa Release & Build (Manual)
 
 on:
-  push:
-    branches: [ "main", "master" ]
   workflow_dispatch:
+    inputs:
+      bump_type:
+        description: 'Version bump type (patch, minor, major)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 jobs:
   build:
@@ -14,19 +22,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Windows x64
           - os: windows
             arch: x64
             runner: windows-latest
-          # Linux x64
           - os: linux
             arch: x64
             runner: ubuntu-latest
-          # Linux Arm64
           - os: linux
             arch: arm64
             runner: ubuntu-24.04-arm
-          # macOS Apple Silicon (Arm64)
           - os: macos
             arch: arm64
             runner: macos-latest
@@ -90,3 +94,36 @@ jobs:
         with:
           name: risa-${{ matrix.os }}-${{ matrix.arch }}
           path: dist/
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump version and push tag
+        id: tag_version
+        uses: mathieudutour/github-tag-action@v6
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          default_bump: ${{ github.event.inputs.bump_type || 'patch' }}
+
+      - name: Download all workflow artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release and Upload Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag_version.new_tag }}
+          name: Release ${{ steps.tag_version.new_tag }}
+          body: |
+            Automated release for version ${{ steps.tag_version.new_tag }}.
+          files: |
+            artifacts/risa-*/*
