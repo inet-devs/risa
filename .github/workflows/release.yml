@@ -127,4 +127,4 @@ jobs:
           body: |
             Automated release for version ${{ steps.tag_version.outputs.new_tag }}.
           files: |
-            artifacts/risa-*/*
+            artifacts/**/*
