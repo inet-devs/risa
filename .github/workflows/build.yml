@@ -1,6 +1,8 @@
-name: Manual Cross-Platform Build Risa
+name: Cross-Platform Build Risa
 
 on:
+  push:
+    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -28,10 +30,6 @@ jobs:
           - os: macos
             arch: arm64
             runner: macos-latest
-          # macOS Intel (x64)
-          - os: macos
-            arch: x64
-            runner: macos-13
 
     steps:
       - name: Clone public code from Gitea
