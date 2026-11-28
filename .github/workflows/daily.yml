@@ -1,15 +1,9 @@
-name: Risa Daily Builds
+name: Cross-Platform Build Risa
 
 on:
   push:
     branches: [ "main", "master" ]
-  schedule:
-    # Runs every day at 00:00 UTC
-    - cron: '0 0 * * *'
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
@@ -19,22 +13,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows x64
-        - os: windows
-          arch: x64
-          runner: windows-latest
-        # Linux x64
-        - os: linux
-          arch: x64
-          runner: ubuntu-latest
-        # Linux Arm64
-        - os: linux
-          arch: arm64
-          runner: ubuntu-24.04-arm
-        # macOS Apple Silicon (Arm64)
-        - os: macos
-          arch: arm64
-          runner: macos-latest
+        include:
+          - os: windows
+            arch: x64
+            runner: windows-latest
+          - os: linux
+            arch: x64
+            runner: ubuntu-latest
+          - os: linux
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - os: macos
+            arch: arm64
+            runner: macos-latest
 
     steps:
       - name: Clone public code from Gitea
@@ -90,7 +81,7 @@ jobs:
 
           Write-Host "Build complete! Your executable is ready at .\dist\"
 
-      - name: Upload Build Artifacts
+      - name: Upload Build Artifacts (Internal Storage)
         uses: actions/upload-artifact@v4
         with:
           name: risa-${{ matrix.os }}-${{ matrix.arch }}
@@ -99,29 +90,29 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
+      - name: Get current date
+        id: date
+        run: |
+          echo "tag_date=$(date +'%m-%d-%y')" >> $GITHUB_OUTPUT
+          echo "title_date=$(date +'%m/%d/%y')" >> $GITHUB_OUTPUT
+
       - name: Download all workflow artifacts
         uses: actions/download-artifact@v4
-        with:
-          path: all-artifacts
 
-      - name: Generate Tag Name
-        id: vars
-        run: |
-          TAG_NAME="nightly-$(date +'%Y%m%d')"
-          echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
+      - name: Display structure of downloaded files
+        run: ls -R
 
-      - name: Create GitHub Release and Upload Assets
+      - name: Release Pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.vars.outputs.tag_name }}
-          name: "Risa Daily Build (${{ steps.vars.outputs.tag_name }})"
-          body: "Automated daily pre-release build for Risa."
+          tag_name: build-${{ github.run_number }}-${{ steps.date.outputs.tag_date }}
+          name: "Risa Pre-release #${{ github.run_number }} (${{ steps.date.outputs.title_date }})"
           prerelease: true
           files: |
-            all-artifacts/risa-windows-x64/*
-            all-artifacts/risa-linux-x64/*
-            all-artifacts/risa-linux-arm64/*
-            all-artifacts/risa-macos-arm64/*
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            risa-windows-x64/*
+            risa-linux-x64/*
+            risa-linux-arm64/*
+            risa-macos-arm64/*
