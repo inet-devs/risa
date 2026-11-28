@@ -42,7 +42,7 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y portaudio19-dev
+          sudo apt-get install -y portaudio19-dev zip
 
       - name: Install system dependencies (macOS)
         if: matrix.os == 'macos'
@@ -81,11 +81,23 @@ jobs:
 
           Write-Host "Build complete! Your executable is ready at .\dist\"
 
-      - name: Upload Build Artifacts (Internal Storage)
+      - name: Create ZIP archive (Unix)
+        if: matrix.os != 'windows'
+        run: |
+          cd dist
+          zip -r ../risa-${{ matrix.os }}-${{ matrix.arch }}.zip .
+          cd ..
+
+      - name: Create ZIP archive (Windows)
+        if: matrix.os == 'windows'
+        run: |
+          Compress-Archive -Path dist\* -DestinationPath risa-${{ matrix.os }}-${{ matrix.arch }}.zip
+
+      - name: Upload Build Artifacts (Zipped)
         uses: actions/upload-artifact@v4
         with:
           name: risa-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist/
+          path: risa-${{ matrix.os }}-${{ matrix.arch }}.zip
 
   release:
     needs: build
@@ -105,14 +117,11 @@ jobs:
       - name: Display structure of downloaded files
         run: ls -R
 
-      - name: Release Pre-release
+      - name: Release Pre-release with Zips
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}-${{ steps.date.outputs.tag_date }}
           name: "Risa Pre-release #${{ github.run_number }} (${{ steps.date.outputs.title_date }})"
           prerelease: true
           files: |
-            risa-windows-x64/*
-            risa-linux-x64/*
-            risa-linux-arm64/*
-            risa-macos-arm64/*
+            risa-*/risa-*.zip
